@@ -24,6 +24,17 @@
         "description": "Blocks writes to .env, credential files, private keys. Warns on CI/CD configs, auth modules, migrations."
       },
       {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/migration-guard.js\"",
+            "statusMessage": "Checking migration safety..."
+          }
+        ],
+        "description": "Detects migration files and blocks destructive schema changes (DROP TABLE, TRUNCATE). Warns on NOT NULL without default, RENAME, missing CONCURRENTLY."
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {

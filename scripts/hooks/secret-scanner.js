@@ -28,8 +28,8 @@ const SECRET_PATTERNS = [
   { name: 'Google API Key', pattern: /\bAIza[A-Za-z0-9_-]{35}\b/ },
 
   // Stripe
-  { name: 'Stripe Secret Key', pattern: /\bsk_(live|test)_[A-Za-z0-9]{24,}\b/ },
-  { name: 'Stripe Publishable Key', pattern: /\bpk_(live|test)_[A-Za-z0-9]{24,}\b/ },
+  { name: 'Stripe Secret Key', pattern: /\bsk_(live|test)_[A-Za-z0-9]{10,}\b/ },
+  { name: 'Stripe Publishable Key', pattern: /\bpk_(live|test)_[A-Za-z0-9]{10,}\b/ },
 
   // Slack
   { name: 'Slack Token', pattern: /\bxox[bporas]-[A-Za-z0-9-]{10,}\b/ },
