@@ -1,0 +1,23 @@
+{
+  "name": "bmcd-claude-plugin",
+  "version": "1.0.0",
+  "description": "Enterprise-grade development engine for Claude Code. Orchestrates multi-agent workflows for TDD, code review, security analysis, E2E testing, and full feature delivery pipelines.",
+  "author": {
+    "name": "AndrushaShor",
+    "url": "https://github.com/AndrushaShor"
+  },
+  "repository": "https://github.com/AndrushaShor/bmcd-claude-plugin",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "tdd",
+    "code-review",
+    "security",
+    "e2e-testing",
+    "orchestration",
+    "multi-agent",
+    "enterprise",
+    "quality-gates",
+    "playwright"
+  ]
+}

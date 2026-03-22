@@ -1,0 +1,19 @@
+{
+  "name": "bmcd-claude-plugin",
+  "owner": {
+    "name": "AndrushaShor",
+    "email": ""
+  },
+  "metadata": {
+    "description": "Enterprise-grade development engine for Claude Code",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "bmcd-claude-plugin",
+      "source": ".",
+      "description": "Multi-agent orchestration for production-grade development workflows",
+      "version": "1.0.0"
+    }
+  ]
+}

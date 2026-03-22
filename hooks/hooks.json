@@ -1,0 +1,49 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat) && echo \"$input\" | grep -q '\\-\\-no-verify' && echo '{\"decision\": \"block\", \"reason\": \"--no-verify is blocked. Hooks exist for a reason — fix the underlying issue instead of bypassing safety checks.\"}' && exit 0 || true",
+            "statusMessage": "Checking for --no-verify..."
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat) && file_path=$(echo \"$input\" | grep -o '\"file_path\":\"[^\"]*\"' | head -1 | cut -d'\"' -f4) && if echo \"$file_path\" | grep -qE '\\.(ts|tsx)$'; then echo '{\"additionalContext\": \"TypeScript file modified. Remember to run type-checking if you have not done so recently.\"}'; fi",
+            "statusMessage": "Post-edit checks..."
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat) && file_path=$(echo \"$input\" | grep -o '\"file_path\":\"[^\"]*\"' | head -1 | cut -d'\"' -f4) && if [ -n \"$file_path\" ] && grep -qn 'console\\.log\\|debugger\\|print(' \"$file_path\" 2>/dev/null; then echo '{\"additionalContext\": \"Warning: debug statements (console.log/debugger/print) detected in modified file. Remove before committing.\"}'; fi",
+            "statusMessage": "Checking for debug statements..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "modified=$(git diff --name-only HEAD 2>/dev/null || true) && if [ -n \"$modified\" ] && echo \"$modified\" | grep -qE '\\.(ts|tsx|js|jsx|py|go|rs)$'; then echo '{\"additionalContext\": \"Reminder: You have uncommitted code changes. Consider running tests and self-review before ending the session.\"}'; fi",
+            "statusMessage": "Session end check..."
+          }
+        ]
+      }
+    ]
+  }
+}
