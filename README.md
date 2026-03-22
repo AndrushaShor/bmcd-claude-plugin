@@ -117,16 +117,33 @@ The orchestrator selects the right pipeline based on task scope:
 | Code review | REVIEW | 4-layer adversarial review |
 | Deployment | DEPLOY | infrastructure configuration |
 
-### Hooks
+### Hooks — Production-Grade Enforcement
 
-Automated safety checks that run without user intervention:
+8 hooks with proper Node.js JSON parsing (no fragile grep), covering security, quality, and compliance:
 
-| Hook | Event | Action |
-|------|-------|--------|
-| Block `--no-verify` | PreToolUse (Bash) | Prevents bypassing git hooks |
-| TypeScript check reminder | PostToolUse (Write/Edit) | Reminds to type-check after `.ts` edits |
-| Debug statement warning | PostToolUse (Write/Edit) | Warns about `console.log`/`debugger`/`print` |
-| Session end check | Stop | Reminds about uncommitted changes |
+#### Security Hooks (PreToolUse — block before execution)
+
+| Hook | Matcher | What It Does |
+|------|---------|-------------|
+| **Secret Scanner** | Write/Edit | Blocks writes containing API keys, tokens, passwords, private keys (AWS, GitHub, Stripe, Slack, OpenAI, Anthropic, JWTs, connection strings) |
+| **Protected Path Guard** | Write/Edit | Blocks writes to `.env`, credentials, private keys, cloud configs. Warns on CI/CD, auth modules, migrations, Dockerfiles |
+| **Dangerous Command Blocker** | Bash | Blocks: `--no-verify`, force push, `git reset --hard`, `rm -rf /`, `curl\|sh`, `DROP TABLE`, `chmod 777`, data exfiltration patterns |
+| **Branch Protection** | Bash | Blocks force push to main/master/production. Warns on direct commits to protected branches |
+
+#### Quality Hooks (PostToolUse — check after execution)
+
+| Hook | Matcher | What It Does |
+|------|---------|-------------|
+| **Auto-Format** | Write/Edit | Runs project formatter (prettier, biome, black, ruff, gofmt, rustfmt) automatically after writes |
+| **Debug Detector** | Write/Edit | Language-aware detection: `console.log`, `debugger`, `breakpoint()`, `pdb`, `dbg!`, `@ts-ignore`, `# noqa` |
+| **File Size Guard** | Write/Edit | Warns at 400+ lines, strongly warns at 800+ lines (source files only, skips generated/vendor) |
+
+#### Compliance Hooks
+
+| Hook | Matcher | What It Does |
+|------|---------|-------------|
+| **Audit Logger** | All tools (async) | JSONL audit trail of all tool invocations with timestamps, redacted commands, file paths |
+| **Session Guard** | Stop | Checks: uncommitted changes, missing tests for changed code, debug statements, branch safety |
 
 ### Playwright MCP Integration
 
@@ -162,7 +179,18 @@ bmcd-claude-plugin/
 │   ├── quick-fix/SKILL.md       # Fast bug fix pipeline
 │   └── tech-debt/SKILL.md       # Debt tracking
 ├── hooks/
-│   └── hooks.json               # Automated safety checks
+│   └── hooks.json               # Hook configuration (wires events to scripts)
+├── scripts/
+│   └── hooks/
+│       ├── secret-scanner.js    # Blocks secrets in file writes
+│       ├── dangerous-cmd-blocker.js  # Blocks destructive commands
+│       ├── protected-paths.js   # Guards sensitive file paths
+│       ├── branch-protection.js # Protects main/master branches
+│       ├── auto-format.js       # Runs formatter after writes
+│       ├── debug-detector.js    # Finds debug statements
+│       ├── file-size-guard.js   # Warns on large files
+│       ├── session-guard.js     # End-of-response quality checks
+│       └── audit-logger.js      # JSONL audit trail (async)
 ├── .mcp.json                    # Playwright MCP server config
 ├── settings.json                # Default agent config
 ├── CLAUDE.md                    # Plugin instructions

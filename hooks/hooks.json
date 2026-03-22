@@ -2,14 +2,48 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/secret-scanner.js\"",
+            "statusMessage": "Scanning for secrets..."
+          }
+        ],
+        "description": "Blocks writes that embed API keys, tokens, passwords, or private keys into files."
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/protected-paths.js\"",
+            "statusMessage": "Checking protected paths..."
+          }
+        ],
+        "description": "Blocks writes to .env, credential files, private keys. Warns on CI/CD configs, auth modules, migrations."
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat) && echo \"$input\" | grep -q '\\-\\-no-verify' && echo '{\"decision\": \"block\", \"reason\": \"--no-verify is blocked. Hooks exist for a reason — fix the underlying issue instead of bypassing safety checks.\"}' && exit 0 || true",
-            "statusMessage": "Checking for --no-verify..."
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/dangerous-cmd-blocker.js\"",
+            "statusMessage": "Checking command safety..."
           }
-        ]
+        ],
+        "description": "Blocks destructive commands: force push, hard reset, rm -rf, --no-verify, DROP TABLE, curl|sh, chmod 777."
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/branch-protection.js\"",
+            "statusMessage": "Checking branch protection..."
+          }
+        ],
+        "description": "Blocks force push to main/master/production. Warns on direct commits to protected branches."
       }
     ],
     "PostToolUse": [
@@ -18,20 +52,45 @@
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat) && file_path=$(echo \"$input\" | grep -o '\"file_path\":\"[^\"]*\"' | head -1 | cut -d'\"' -f4) && if echo \"$file_path\" | grep -qE '\\.(ts|tsx)$'; then echo '{\"additionalContext\": \"TypeScript file modified. Remember to run type-checking if you have not done so recently.\"}'; fi",
-            "statusMessage": "Post-edit checks..."
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/auto-format.js\"",
+            "statusMessage": "Auto-formatting..."
           }
-        ]
+        ],
+        "description": "Runs project formatter (prettier/biome/black/gofmt/rustfmt) after file writes."
       },
       {
         "matcher": "Write|Edit",
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat) && file_path=$(echo \"$input\" | grep -o '\"file_path\":\"[^\"]*\"' | head -1 | cut -d'\"' -f4) && if [ -n \"$file_path\" ] && grep -qn 'console\\.log\\|debugger\\|print(' \"$file_path\" 2>/dev/null; then echo '{\"additionalContext\": \"Warning: debug statements (console.log/debugger/print) detected in modified file. Remove before committing.\"}'; fi",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/debug-detector.js\"",
             "statusMessage": "Checking for debug statements..."
           }
-        ]
+        ],
+        "description": "Language-aware detection of debug statements (console.log, breakpoint, dbg!, @ts-ignore, etc.)."
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/file-size-guard.js\"",
+            "statusMessage": "Checking file size..."
+          }
+        ],
+        "description": "Warns when source files exceed 400 lines, strongly warns at 800+ lines."
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/audit-logger.js\"",
+            "async": true,
+            "timeout": 5
+          }
+        ],
+        "description": "Async audit trail — logs all tool invocations to JSONL for enterprise compliance."
       }
     ],
     "Stop": [
@@ -39,10 +98,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "modified=$(git diff --name-only HEAD 2>/dev/null || true) && if [ -n \"$modified\" ] && echo \"$modified\" | grep -qE '\\.(ts|tsx|js|jsx|py|go|rs)$'; then echo '{\"additionalContext\": \"Reminder: You have uncommitted code changes. Consider running tests and self-review before ending the session.\"}'; fi",
-            "statusMessage": "Session end check..."
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/session-guard.js\"",
+            "statusMessage": "Running session guard checks..."
           }
-        ]
+        ],
+        "description": "End-of-response checks: uncommitted changes, missing tests, debug statements, branch warnings."
       }
     ]
   }
